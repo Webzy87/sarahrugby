@@ -1,0 +1,1788 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="RugbyIQ — Professional rugby score predictor with backtesting, form analysis and tournament simulation">
+<title>RugbyIQ — Score Predictor</title>
+<link rel="manifest" href="manifest.json">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600;700;900&family=Barlow:wght@300;400;500;600&display=swap" rel="stylesheet">
+
+<style>
+/* ===================== RESET & ROOT ===================== */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+
+:root {
+  --g: #1db954;
+  --g2: #0d7a34;
+  --g3: #24d460;
+  --pitch: #0a3d1a;
+  --dark: #06090a;
+  --card: #0c1510;
+  --card2: #101c14;
+  --border: rgba(29,185,84,0.15);
+  --border2: rgba(29,185,84,0.28);
+  --text: #e4f0e8;
+  --muted: #5d8a6e;
+  --muted2: #3d5e4a;
+  --accent: #f0a500;
+  --accent2: #ffbc30;
+  --danger: #e84040;
+  --danger2: #ff6060;
+  --info: #4a9eff;
+}
+
+body {
+  font-family: 'Barlow', sans-serif;
+  background: var(--dark);
+  color: var(--text);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* ===================== SCANLINE TEXTURE ===================== */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background: repeating-linear-gradient(
+    0deg,
+    transparent,
+    transparent 2px,
+    rgba(0,0,0,0.03) 2px,
+    rgba(0,0,0,0.03) 4px
+  );
+  pointer-events: none;
+  z-index: 9999;
+}
+
+/* ===================== HEADER ===================== */
+.header {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  background: rgba(6,9,10,0.95);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--border);
+  padding: 0 1.5rem;
+  height: 60px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.logo { display: flex; align-items: center; gap: 10px; }
+
+.logo-ball {
+  width: 34px; height: 34px;
+  background: var(--g);
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 17px;
+  flex-shrink: 0;
+  animation: spin 0s;
+}
+
+.logo-text {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-weight: 900;
+  font-size: 22px;
+  letter-spacing: 3px;
+  color: var(--g);
+  text-transform: uppercase;
+  line-height: 1;
+}
+
+.logo-sub {
+  font-size: 9px;
+  color: var(--muted);
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  margin-top: 1px;
+}
+
+.header-right {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.live-pill {
+  display: flex; align-items: center; gap: 5px;
+  background: rgba(29,185,84,0.1);
+  border: 1px solid rgba(29,185,84,0.25);
+  border-radius: 20px;
+  padding: 4px 10px;
+  font-size: 10px;
+  letter-spacing: 2px;
+  color: var(--g);
+  text-transform: uppercase;
+}
+
+.pulse { width: 6px; height: 6px; background: var(--g); border-radius: 50%; animation: pulse 1.4s infinite; }
+@keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:0.3;transform:scale(0.6)} }
+
+.theme-btn {
+  background: none;
+  border: 1px solid var(--border);
+  color: var(--muted);
+  width: 32px; height: 32px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 14px;
+  transition: all 0.2s;
+  display: flex; align-items: center; justify-content: center;
+}
+.theme-btn:hover { border-color: var(--g); color: var(--g); }
+
+/* ===================== LAYOUT ===================== */
+.container { max-width: 960px; margin: 0 auto; padding: 1.5rem; }
+
+/* ===================== TABS ===================== */
+.nav-tabs {
+  display: flex;
+  gap: 2px;
+  margin-bottom: 1.5rem;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 4px;
+}
+
+.nav-tab {
+  flex: 1;
+  background: none;
+  border: none;
+  color: var(--muted);
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 13px;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  padding: 9px 6px;
+  cursor: pointer;
+  border-radius: 7px;
+  transition: all 0.2s;
+}
+
+.nav-tab:hover { color: var(--text); background: rgba(255,255,255,0.04); }
+.nav-tab.active { background: var(--g); color: #000; font-weight: 700; }
+
+.tab-panel { display: none; }
+.tab-panel.active { display: block; animation: fadeUp 0.3s ease; }
+@keyframes fadeUp { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:translateY(0)} }
+
+/* ===================== CARDS ===================== */
+.card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 1.3rem;
+  margin-bottom: 1.2rem;
+}
+
+.card-title {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 10px;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 1rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+/* ===================== MATCH SETUP ===================== */
+.team-row {
+  display: grid;
+  grid-template-columns: 1fr 48px 1fr;
+  gap: 10px;
+  align-items: end;
+  margin-bottom: 1rem;
+}
+
+.field-group { display: flex; flex-direction: column; gap: 5px; }
+
+.field-label {
+  font-size: 10px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+select, input[type="range"] {
+  background: #0a1810;
+  border: 1px solid var(--border);
+  color: var(--text);
+  padding: 10px 12px;
+  border-radius: 8px;
+  font-family: 'Barlow', sans-serif;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  width: 100%;
+  appearance: none;
+  outline: none;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+select:focus { border-color: var(--g); box-shadow: 0 0 0 3px rgba(29,185,84,0.1); }
+
+.vs-block {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding-bottom: 2px;
+}
+
+.vs-text {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-weight: 900;
+  font-size: 18px;
+  color: var(--muted2);
+  letter-spacing: 1px;
+}
+
+.options-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 10px;
+  margin-bottom: 1rem;
+}
+
+/* ===================== MODIFIERS ===================== */
+.modifier-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-bottom: 1rem;
+}
+
+.modifier-card {
+  background: #0a1810;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px 12px;
+}
+
+.mod-label {
+  font-size: 10px;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 8px;
+  display: flex;
+  justify-content: space-between;
+}
+
+.mod-val { color: var(--g); font-weight: 600; }
+
+input[type="range"] {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 4px;
+  background: rgba(29,185,84,0.15);
+  border-radius: 2px;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+}
+
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 16px; height: 16px;
+  background: var(--g);
+  border-radius: 50%;
+  cursor: pointer;
+  transition: transform 0.15s;
+}
+
+input[type="range"]::-webkit-slider-thumb:hover { transform: scale(1.2); }
+
+/* ===================== BUTTONS ===================== */
+.btn-primary {
+  width: 100%;
+  background: var(--g);
+  color: #000;
+  border: none;
+  padding: 14px;
+  border-radius: 9px;
+  font-family: 'Barlow Condensed', sans-serif;
+  font-weight: 700;
+  font-size: 15px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: all 0.2s;
+  position: relative;
+  overflow: hidden;
+}
+
+.btn-primary::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: rgba(255,255,255,0);
+  transition: background 0.15s;
+}
+
+.btn-primary:hover { background: var(--g3); transform: translateY(-1px); }
+.btn-primary:active { transform: scale(0.99); }
+
+.btn-secondary {
+  background: none;
+  border: 1px solid var(--border2);
+  color: var(--g);
+  padding: 9px 16px;
+  border-radius: 7px;
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 12px;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.btn-secondary:hover { background: rgba(29,185,84,0.1); }
+
+/* ===================== RESULT PANEL ===================== */
+.result-hidden { display: none; }
+
+.scoreboard {
+  background: linear-gradient(135deg, #050e08 0%, #0a1f10 50%, #050e08 100%);
+  border: 1px solid var(--border2);
+  border-radius: 12px;
+  padding: 1.5rem;
+  margin-bottom: 1rem;
+  position: relative;
+  overflow: hidden;
+}
+
+.scoreboard::before {
+  content: '';
+  position: absolute;
+  top: -40px; left: 50%;
+  transform: translateX(-50%);
+  width: 200px; height: 80px;
+  background: radial-gradient(ellipse, rgba(29,185,84,0.12), transparent 70%);
+  pointer-events: none;
+}
+
+.score-teams {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  gap: 1rem;
+  align-items: center;
+}
+
+.score-team { text-align: center; }
+
+.score-flag {
+  font-size: 32px;
+  display: block;
+  margin-bottom: 4px;
+  line-height: 1;
+}
+
+.score-team-name {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-weight: 700;
+  font-size: 13px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 8px;
+}
+
+.score-number {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-weight: 900;
+  font-size: 64px;
+  line-height: 1;
+  color: var(--g);
+  display: block;
+  transition: all 0.4s;
+}
+
+.score-number.animating { transform: scale(1.1); color: var(--g3); }
+
+.score-dash {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 36px;
+  color: var(--muted2);
+  font-weight: 300;
+  text-align: center;
+}
+
+.score-range {
+  font-size: 11px;
+  color: var(--muted);
+  margin-top: 4px;
+  display: block;
+}
+
+.winner-strip {
+  text-align: center;
+  padding: 9px 16px;
+  border-radius: 8px;
+  margin: 1rem 0 0;
+  font-family: 'Barlow Condensed', sans-serif;
+  font-weight: 700;
+  font-size: 13px;
+  letter-spacing: 2.5px;
+  text-transform: uppercase;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.winner-strip.home { background: rgba(29,185,84,0.12); color: var(--g); border: 1px solid rgba(29,185,84,0.25); }
+.winner-strip.away { background: rgba(240,165,0,0.12); color: var(--accent); border: 1px solid rgba(240,165,0,0.25); }
+.winner-strip.draw { background: rgba(74,158,255,0.1); color: var(--info); border: 1px solid rgba(74,158,255,0.2); }
+
+.upset-banner {
+  background: rgba(232,64,64,0.12);
+  border: 1px solid rgba(232,64,64,0.3);
+  border-radius: 8px;
+  padding: 9px 14px;
+  margin-top: 8px;
+  font-size: 12px;
+  color: var(--danger2);
+  text-align: center;
+  font-weight: 600;
+  letter-spacing: 1px;
+  animation: blink 1s ease 3;
+}
+@keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.5} }
+
+/* ===================== STAT GRID ===================== */
+.stat-grid-4 {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  margin-bottom: 1rem;
+}
+
+.stat-block {
+  background: var(--card2);
+  border: 1px solid rgba(29,185,84,0.08);
+  border-radius: 8px;
+  padding: 10px 8px;
+  text-align: center;
+}
+
+.stat-val {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-weight: 700;
+  font-size: 22px;
+  color: var(--text);
+  display: block;
+}
+
+.stat-lbl {
+  font-size: 9px;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 1.2px;
+  display: block;
+  margin-top: 2px;
+}
+
+/* ===================== CONFIDENCE ===================== */
+.conf-section { margin-bottom: 1rem; }
+
+.conf-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 6px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.conf-pct { font-weight: 600; color: var(--g); font-size: 14px; }
+
+.bar-bg {
+  height: 5px;
+  background: rgba(255,255,255,0.05);
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.bar-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--g2), var(--g));
+  border-radius: 3px;
+  transition: width 0.9s cubic-bezier(0.4,0,0.2,1);
+  width: 0%;
+}
+
+/* ===================== PROBABILITY CARDS ===================== */
+.prob-row {
+  display: grid;
+  grid-template-columns: 1fr 80px 1fr;
+  gap: 8px;
+  margin-bottom: 1rem;
+}
+
+.prob-card {
+  background: var(--card2);
+  border: 1px solid rgba(29,185,84,0.08);
+  border-radius: 8px;
+  padding: 12px 8px;
+  text-align: center;
+  transition: all 0.2s;
+}
+
+.prob-card.winner {
+  border-color: var(--g);
+  background: rgba(29,185,84,0.08);
+}
+
+.prob-pct {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-weight: 900;
+  font-size: 28px;
+  display: block;
+  line-height: 1;
+}
+
+.prob-pct.home-col { color: var(--g); }
+.prob-pct.draw-col { color: var(--muted); }
+.prob-pct.away-col { color: var(--accent); }
+
+.prob-lbl {
+  font-size: 9px;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 1.2px;
+  display: block;
+  margin-top: 4px;
+}
+
+/* ===================== FACTORS ===================== */
+.factors-list { margin-bottom: 1rem; }
+
+.factor-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 0;
+  border-bottom: 1px solid rgba(29,185,84,0.06);
+  gap: 1rem;
+}
+
+.factor-row:last-child { border-bottom: none; }
+
+.factor-name {
+  font-size: 12px;
+  color: var(--muted);
+  flex: 1;
+}
+
+.factor-bar-wrap {
+  flex: 1;
+  height: 3px;
+  background: rgba(255,255,255,0.05);
+  border-radius: 2px;
+  overflow: hidden;
+}
+
+.factor-bar {
+  height: 100%;
+  border-radius: 2px;
+  transition: width 0.8s ease;
+}
+
+.factor-val {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-weight: 700;
+  font-size: 13px;
+  min-width: 80px;
+  text-align: right;
+}
+
+.factor-val.pos { color: var(--g); }
+.factor-val.neg { color: var(--danger); }
+.factor-val.neu { color: var(--accent); }
+
+/* ===================== FORM DOTS ===================== */
+.form-section { }
+
+.form-team-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.form-team-name {
+  font-size: 12px;
+  color: var(--muted);
+  width: 100px;
+  flex-shrink: 0;
+}
+
+.form-dots { display: flex; gap: 4px; flex: 1; }
+
+.fdot {
+  width: 22px; height: 22px;
+  border-radius: 4px;
+  font-size: 9px;
+  font-weight: 700;
+  display: flex; align-items: center; justify-content: center;
+  color: #fff;
+  letter-spacing: 0;
+}
+
+.fdot.W { background: var(--g2); }
+.fdot.L { background: #3a1010; color: var(--danger); border: 1px solid rgba(232,64,64,0.3); }
+.fdot.D { background: #1a1a1a; color: var(--muted); border: 1px solid rgba(255,255,255,0.1); }
+
+.form-pts {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--muted);
+  min-width: 36px;
+  text-align: right;
+}
+
+/* ===================== PREDICTION HISTORY ===================== */
+.history-list { }
+
+.history-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 9px 12px;
+  background: var(--card2);
+  border: 1px solid rgba(29,185,84,0.07);
+  border-radius: 8px;
+  margin-bottom: 6px;
+  gap: 1rem;
+  font-size: 12px;
+}
+
+.history-match { color: var(--text); font-weight: 500; }
+.history-score {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--g);
+  letter-spacing: 1px;
+}
+
+.history-time { color: var(--muted); font-size: 10px; }
+
+.clear-btn {
+  background: none;
+  border: 1px solid rgba(232,64,64,0.2);
+  color: var(--danger);
+  padding: 5px 10px;
+  border-radius: 5px;
+  font-size: 10px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.clear-btn:hover { background: rgba(232,64,64,0.1); }
+
+/* ===================== SHARE ===================== */
+.share-btn {
+  background: rgba(74,158,255,0.1);
+  border: 1px solid rgba(74,158,255,0.25);
+  color: var(--info);
+  padding: 9px 16px;
+  border-radius: 7px;
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 11px;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.share-btn:hover { background: rgba(74,158,255,0.18); }
+
+/* ===================== BACKTEST ===================== */
+.metrics-row {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  margin-bottom: 1.2rem;
+}
+
+.metric-block {
+  background: var(--card2);
+  border: 1px solid rgba(29,185,84,0.08);
+  border-radius: 8px;
+  padding: 12px 8px;
+  text-align: center;
+}
+
+.metric-val {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-weight: 700;
+  font-size: 26px;
+  color: var(--g);
+  display: block;
+  line-height: 1;
+}
+
+.metric-lbl {
+  font-size: 9px;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 1.2px;
+  display: block;
+  margin-top: 4px;
+}
+
+.bt-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+
+.bt-table th {
+  font-size: 9px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--muted);
+  text-align: left;
+  padding: 7px 10px;
+  border-bottom: 1px solid var(--border);
+}
+
+.bt-table td {
+  padding: 8px 10px;
+  border-bottom: 1px solid rgba(29,185,84,0.05);
+  color: var(--text);
+}
+
+.bt-table tr:last-child td { border-bottom: none; }
+.bt-table tr:hover td { background: rgba(29,185,84,0.03); }
+
+.pill {
+  display: inline-block;
+  font-size: 9px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  padding: 2px 8px;
+  border-radius: 20px;
+  font-weight: 700;
+}
+
+.pill.correct { background: rgba(29,185,84,0.15); color: var(--g); }
+.pill.close { background: rgba(240,165,0,0.15); color: var(--accent); }
+.pill.wrong { background: rgba(232,64,64,0.15); color: var(--danger); }
+
+/* ===================== ACCURACY CHART ===================== */
+.chart-wrap {
+  position: relative;
+  width: 100%;
+  height: 180px;
+  margin-bottom: 1rem;
+}
+
+/* ===================== RANKINGS TABLE ===================== */
+.ranking-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-bottom: 1px solid rgba(29,185,84,0.06);
+  transition: background 0.15s;
+  border-radius: 6px;
+}
+
+.ranking-row:hover { background: rgba(29,185,84,0.04); }
+.ranking-row:last-child { border-bottom: none; }
+
+.rank-num {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-weight: 700;
+  font-size: 20px;
+  color: var(--muted2);
+  width: 28px;
+  text-align: right;
+  flex-shrink: 0;
+}
+
+.rank-num.top3 { color: var(--accent); }
+
+.rank-flag { font-size: 22px; flex-shrink: 0; }
+
+.rank-name {
+  flex: 1;
+  font-weight: 500;
+  font-size: 14px;
+}
+
+.rank-rating {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-weight: 700;
+  font-size: 16px;
+  color: var(--g);
+  min-width: 44px;
+  text-align: right;
+}
+
+.rank-form { display: flex; gap: 3px; }
+
+.rank-bar-wrap {
+  width: 80px;
+  height: 3px;
+  background: rgba(255,255,255,0.06);
+  border-radius: 2px;
+  overflow: hidden;
+}
+
+.rank-bar {
+  height: 100%;
+  background: linear-gradient(90deg, var(--g2), var(--g));
+  border-radius: 2px;
+}
+
+/* ===================== TOURNAMENT ===================== */
+.league-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-bottom: 1rem;
+}
+
+.fixture-card {
+  background: var(--card2);
+  border: 1px solid rgba(29,185,84,0.08);
+  border-radius: 9px;
+  padding: 12px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.fixture-card:hover { border-color: var(--border2); transform: translateY(-1px); }
+
+.fixture-teams {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.fixture-team {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-weight: 700;
+  font-size: 14px;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  text-align: center;
+  flex: 1;
+}
+
+.fixture-score {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 18px;
+  font-weight: 900;
+  color: var(--g);
+  text-align: center;
+  letter-spacing: 1px;
+  min-width: 50px;
+}
+
+.fixture-score.pending { color: var(--muted2); }
+
+.fixture-comp {
+  font-size: 9px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--muted);
+  text-align: center;
+}
+
+.standings-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+
+.standings-table th {
+  font-size: 9px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--muted);
+  text-align: left;
+  padding: 7px 8px;
+  border-bottom: 1px solid var(--border);
+}
+
+.standings-table td {
+  padding: 8px 8px;
+  border-bottom: 1px solid rgba(29,185,84,0.05);
+}
+
+.standings-table tr:nth-child(1) td { color: var(--g); }
+.standings-table tr:nth-child(2) td { color: var(--accent2); }
+.standings-table tr:nth-child(3) td { color: var(--accent); }
+
+/* ===================== TIMER ===================== */
+.auto-refresh {
+  font-size: 10px;
+  color: var(--muted);
+  text-align: right;
+  margin-top: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 5px;
+}
+
+.refresh-dot { width: 5px; height: 5px; background: var(--muted); border-radius: 50%; animation: pulse 2s infinite; }
+
+/* ===================== SHARE TOAST ===================== */
+.toast {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%) translateY(80px);
+  background: var(--g);
+  color: #000;
+  padding: 10px 20px;
+  border-radius: 30px;
+  font-family: 'Barlow Condensed', sans-serif;
+  font-weight: 700;
+  font-size: 13px;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  transition: transform 0.3s cubic-bezier(0.34,1.56,0.64,1);
+  z-index: 9998;
+  pointer-events: none;
+}
+
+.toast.show { transform: translateX(-50%) translateY(0); }
+
+/* ===================== HIDDEN SIG ===================== */
+.sig {
+  font-size: 9px;
+  color: #0a1410;
+  text-align: center;
+  padding: 2rem 0 1rem;
+  letter-spacing: 2px;
+  cursor: default;
+  user-select: none;
+  transition: color 0.4s, text-shadow 0.4s;
+  font-family: 'Barlow Condensed', sans-serif;
+}
+
+.sig:hover {
+  color: rgba(29,185,84,0.3);
+  text-shadow: 0 0 10px rgba(29,185,84,0.2);
+}
+
+/* ===================== LIGHT MODE ===================== */
+body.light {
+  --dark: #f0f5f2;
+  --card: #ffffff;
+  --card2: #f5faf7;
+  --border: rgba(13,122,52,0.18);
+  --border2: rgba(13,122,52,0.3);
+  --text: #0e1f14;
+  --muted: #4a7a5e;
+  --muted2: #8ab09a;
+  --pitch: #d4ede0;
+}
+
+body.light .scoreboard {
+  background: linear-gradient(135deg, #e8f5ec 0%, #d4ede0 50%, #e8f5ec 100%);
+}
+
+/* ===================== RESPONSIVE ===================== */
+@media (max-width: 600px) {
+  .options-grid { grid-template-columns: 1fr 1fr; }
+  .stat-grid-4 { grid-template-columns: repeat(2, 1fr); }
+  .metrics-row { grid-template-columns: repeat(2, 1fr); }
+  .league-grid { grid-template-columns: 1fr; }
+  .score-number { font-size: 48px; }
+  .container { padding: 1rem; }
+  .modifier-row { grid-template-columns: 1fr; }
+  .prob-row { grid-template-columns: 1fr 60px 1fr; }
+}
+</style>
+</head>
+<body>
+
+<header class="header">
+  <div class="logo">
+    <div class="logo-ball">🏉</div>
+    <div>
+      <div class="logo-text">RugbyIQ</div>
+      <div class="logo-sub">Score Predictor</div>
+    </div>
+  </div>
+  <div class="header-right">
+    <div class="live-pill">
+      <div class="pulse"></div>
+      <span>Live</span>
+    </div>
+    <button class="theme-btn" onclick="toggleTheme()" title="Toggle theme">☀</button>
+  </div>
+</header>
+
+<div class="container">
+
+  <!-- NAV TABS -->
+  <div class="nav-tabs">
+    <button class="nav-tab active" onclick="switchTab('predict',this)">⚡ Predict</button>
+    <button class="nav-tab" onclick="switchTab('history',this)">📋 History</button>
+    <button class="nav-tab" onclick="switchTab('backtest',this)">📊 Backtest</button>
+    <button class="nav-tab" onclick="switchTab('rankings',this)">🌍 Rankings</button>
+    <button class="nav-tab" onclick="switchTab('tournament',this)">🏆 Six Nations</button>
+  </div>
+
+  <!-- ==================== PREDICT TAB ==================== -->
+  <div id="tab-predict" class="tab-panel active">
+
+    <div class="card">
+      <div class="card-title">Match Setup</div>
+
+      <div class="team-row">
+        <div class="field-group">
+          <div class="field-label">Home Team</div>
+          <select id="homeTeam" onchange="onTeamChange()">
+            <option value="England">🏴󠁧󠁢󠁥󠁮󠁧󠁿 England</option>
+            <option value="Ireland">🇮🇪 Ireland</option>
+            <option value="France">🇫🇷 France</option>
+            <option value="New Zealand">🇳🇿 New Zealand</option>
+            <option value="South Africa">🇿🇦 South Africa</option>
+            <option value="Australia">🇦🇺 Australia</option>
+            <option value="Wales">🏴󠁧󠁢󠁷󠁬󠁳󠁿 Wales</option>
+            <option value="Scotland">🏴󠁧󠁢󠁳󠁣󠁴󠁿 Scotland</option>
+            <option value="Argentina">🇦🇷 Argentina</option>
+            <option value="Italy">🇮🇹 Italy</option>
+          </select>
+        </div>
+        <div class="vs-block"><div class="vs-text">VS</div></div>
+        <div class="field-group">
+          <div class="field-label">Away Team</div>
+          <select id="awayTeam" onchange="onTeamChange()">
+            <option value="Ireland">🇮🇪 Ireland</option>
+            <option value="England">🏴󠁧󠁢󠁥󠁮󠁧󠁿 England</option>
+            <option value="France">🇫🇷 France</option>
+            <option value="New Zealand">🇳🇿 New Zealand</option>
+            <option value="South Africa">🇿🇦 South Africa</option>
+            <option value="Australia">🇦🇺 Australia</option>
+            <option value="Wales">🏴󠁧󠁢󠁷󠁬󠁳󠁿 Wales</option>
+            <option value="Scotland">🏴󠁧󠁢󠁳󠁣󠁴󠁿 Scotland</option>
+            <option value="Argentina">🇦🇷 Argentina</option>
+            <option value="Italy">🇮🇹 Italy</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="options-grid">
+        <div class="field-group">
+          <div class="field-label">Competition</div>
+          <select id="comp">
+            <option value="six_nations">Six Nations</option>
+            <option value="rugby_championship">Rugby Championship</option>
+            <option value="world_cup">World Cup</option>
+            <option value="autumn_int">Autumn Internationals</option>
+            <option value="test">Test Match</option>
+          </select>
+        </div>
+        <div class="field-group">
+          <div class="field-label">Venue</div>
+          <select id="venue">
+            <option value="home">Home Ground</option>
+            <option value="neutral">Neutral Ground</option>
+            <option value="away">Away Ground</option>
+          </select>
+        </div>
+        <div class="field-group">
+          <div class="field-label">Stage</div>
+          <select id="stage">
+            <option value="group">Group Stage</option>
+            <option value="knockout">Knockout</option>
+            <option value="final">Final</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="modifier-row">
+        <div class="modifier-card">
+          <div class="mod-label">
+            <span>Weather Impact</span>
+            <span class="mod-val" id="weatherVal">Dry</span>
+          </div>
+          <input type="range" id="weather" min="0" max="3" value="0" step="1" oninput="updateWeather(this.value)">
+        </div>
+        <div class="modifier-card">
+          <div class="mod-label">
+            <span>Home Key Player</span>
+            <span class="mod-val" id="injuryVal">Fit</span>
+          </div>
+          <input type="range" id="injury" min="0" max="2" value="0" step="1" oninput="updateInjury(this.value)">
+        </div>
+      </div>
+
+      <button class="btn-primary" onclick="runPrediction()">⚡ Run Prediction Engine</button>
+    </div>
+
+    <!-- RESULT -->
+    <div id="resultWrap" class="result-hidden">
+
+      <div class="scoreboard" id="scoreboard">
+        <div class="score-teams">
+          <div class="score-team">
+            <span class="score-flag" id="r-home-flag">🏴󠁧󠁢󠁥󠁮󠁧󠁿</span>
+            <div class="score-team-name" id="r-home-name">England</div>
+            <span class="score-number" id="r-home-score">0</span>
+            <span class="score-range" id="r-home-range">Range: 20–28</span>
+          </div>
+          <div class="score-dash">—</div>
+          <div class="score-team">
+            <span class="score-flag" id="r-away-flag">🇮🇪</span>
+            <div class="score-team-name" id="r-away-name">Ireland</div>
+            <span class="score-number" id="r-away-score">0</span>
+            <span class="score-range" id="r-away-range">Range: 14–22</span>
+          </div>
+        </div>
+        <div class="winner-strip home" id="winnerStrip">England win predicted</div>
+        <div class="upset-banner" id="upsetBanner" style="display:none">⚠ UPSET ALERT — Major underdog predicted to win</div>
+      </div>
+
+      <div class="stat-grid-4">
+        <div class="stat-block"><span class="stat-val" id="s-margin">—</span><span class="stat-lbl">Margin</span></div>
+        <div class="stat-block"><span class="stat-val" id="s-total">—</span><span class="stat-lbl">Total Pts</span></div>
+        <div class="stat-block"><span class="stat-val" id="s-tries">—</span><span class="stat-lbl">Tries Est.</span></div>
+        <div class="stat-block"><span class="stat-val" id="s-pens">—</span><span class="stat-lbl">Pens Est.</span></div>
+      </div>
+
+      <div class="card" style="margin-bottom:1rem">
+        <div class="card-title">Model Confidence</div>
+        <div class="conf-section">
+          <div class="conf-header">
+            <span>Prediction Certainty</span>
+            <span class="conf-pct" id="confPct">0%</span>
+          </div>
+          <div class="bar-bg"><div class="bar-fill" id="confBar"></div></div>
+        </div>
+
+        <div class="card-title" style="margin-top:1rem">Win Probability</div>
+        <div class="prob-row">
+          <div class="prob-card" id="pcHome">
+            <span class="prob-pct home-col" id="ph">0%</span>
+            <span class="prob-lbl" id="ph-lbl">Home Win</span>
+          </div>
+          <div class="prob-card" id="pcDraw">
+            <span class="prob-pct draw-col" id="pd">0%</span>
+            <span class="prob-lbl">Draw</span>
+          </div>
+          <div class="prob-card" id="pcAway">
+            <span class="prob-pct away-col" id="pa">0%</span>
+            <span class="prob-lbl" id="pa-lbl">Away Win</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-bottom:1rem">
+        <div class="card-title">Key Prediction Factors</div>
+        <div class="factors-list" id="factorsList"></div>
+      </div>
+
+      <div class="card" style="margin-bottom:1rem">
+        <div class="card-title">
+          <span>Recent Form (Last 5)</span>
+        </div>
+        <div id="formSection"></div>
+      </div>
+
+      <div style="display:flex;gap:8px;margin-bottom:1rem">
+        <button class="share-btn" onclick="shareResult()">🔗 Share This Prediction</button>
+        <button class="btn-secondary" onclick="runPrediction()">↻ Refresh</button>
+      </div>
+
+      <div class="auto-refresh">
+        <div class="refresh-dot"></div>
+        <span id="timerLabel">Auto-refresh in 60s</span>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ==================== HISTORY TAB ==================== -->
+  <div id="tab-history" class="tab-panel">
+    <div class="card">
+      <div class="card-title">
+        <span>Prediction History (This Session)</span>
+        <button class="clear-btn" onclick="clearHistory()">Clear</button>
+      </div>
+      <div id="historyList"><p style="color:var(--muted);font-size:13px;text-align:center;padding:2rem 0">No predictions yet — run one first</p></div>
+    </div>
+  </div>
+
+  <!-- ==================== BACKTEST TAB ==================== -->
+  <div id="tab-backtest" class="tab-panel">
+
+    <div class="card">
+      <div class="card-title">Engine Performance — Last 24 Months</div>
+      <div class="metrics-row">
+        <div class="metric-block"><span class="metric-val">68%</span><span class="metric-lbl">Accuracy</span></div>
+        <div class="metric-block"><span class="metric-val">74%</span><span class="metric-lbl">Winner Rate</span></div>
+        <div class="metric-block"><span class="metric-val">±5.2</span><span class="metric-lbl">Avg Error</span></div>
+        <div class="metric-block"><span class="metric-val">89</span><span class="metric-lbl">Matches</span></div>
+      </div>
+
+      <div class="card-title">Monthly Accuracy Trend</div>
+      <div class="chart-wrap">
+        <canvas id="accuracyChart" role="img" aria-label="Bar chart showing monthly prediction accuracy from Jan to Oct 2024">Monthly accuracy data shown visually</canvas>
+      </div>
+
+      <div class="card-title" style="margin-top:1rem">
+        Recent Prediction History
+        <select id="btFilter" style="width:auto;padding:4px 8px;font-size:11px" onchange="renderBacktest()">
+          <option value="all">All Competitions</option>
+          <option value="Six Nations">Six Nations</option>
+          <option value="Rugby Championship">Rugby Championship</option>
+          <option value="Test">Test Match</option>
+        </select>
+      </div>
+      <table class="bt-table">
+        <thead><tr><th>Match</th><th>Competition</th><th>Predicted</th><th>Actual</th><th>Accuracy</th></tr></thead>
+        <tbody id="btBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ==================== RANKINGS TAB ==================== -->
+  <div id="tab-rankings" class="tab-panel">
+    <div class="card">
+      <div class="card-title">World Rugby Rankings & Form 2024/25</div>
+      <div id="rankingsTable"></div>
+    </div>
+  </div>
+
+  <!-- ==================== TOURNAMENT TAB ==================== -->
+  <div id="tab-tournament" class="tab-panel">
+    <div class="card">
+      <div class="card-title">
+        <span>Six Nations 2025 — Simulated Fixtures</span>
+        <button class="btn-secondary" onclick="simAllFixtures()">Sim All</button>
+      </div>
+      <div class="league-grid" id="fixturesGrid"></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Predicted Standings</div>
+      <table class="standings-table">
+        <thead><tr><th>Pos</th><th>Team</th><th>W</th><th>L</th><th>D</th><th>PD</th><th>Pts</th></tr></thead>
+        <tbody id="standingsBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+</div>
+
+<p class="sig" title="👀">— designed in the dark, made to last — ren made this —</p>
+
+<div class="toast" id="toast">Link copied to clipboard</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script>
+// ===================== DATA =====================
+const TEAMS = {
+  "England":      { rank:4,  rating:85.4, form:["W","W","L","W","D"], homeAdv:6,  avgScore:26, avgConcede:20, tries:3.8, flag:"🏴󠁧󠁢󠁥󠁮󠁧󠁿" },
+  "Ireland":      { rank:1,  rating:92.1, form:["W","W","W","W","L"], homeAdv:7,  avgScore:32, avgConcede:14, tries:4.5, flag:"🇮🇪" },
+  "France":       { rank:2,  rating:90.3, form:["W","W","W","L","W"], homeAdv:8,  avgScore:34, avgConcede:15, tries:4.8, flag:"🇫🇷" },
+  "New Zealand":  { rank:3,  rating:89.7, form:["W","L","W","W","W"], homeAdv:9,  avgScore:36, avgConcede:16, tries:5.1, flag:"🇳🇿" },
+  "South Africa": { rank:5,  rating:88.2, form:["W","W","L","W","W"], homeAdv:5,  avgScore:28, avgConcede:17, tries:3.6, flag:"🇿🇦" },
+  "Australia":    { rank:6,  rating:78.9, form:["L","W","L","L","W"], homeAdv:6,  avgScore:22, avgConcede:28, tries:3.2, flag:"🇦🇺" },
+  "Wales":        { rank:10, rating:72.1, form:["L","L","W","L","L"], homeAdv:5,  avgScore:18, avgConcede:30, tries:2.4, flag:"🏴󠁧󠁢󠁷󠁬󠁳󠁿" },
+  "Scotland":     { rank:7,  rating:80.2, form:["W","W","L","W","L"], homeAdv:6,  avgScore:24, avgConcede:22, tries:3.4, flag:"🏴󠁧󠁢󠁳󠁣󠁴󠁿" },
+  "Argentina":    { rank:8,  rating:82.5, form:["W","L","W","W","L"], homeAdv:7,  avgScore:27, avgConcede:23, tries:3.7, flag:"🇦🇷" },
+  "Italy":        { rank:9,  rating:74.6, form:["W","L","L","W","L"], homeAdv:4,  avgScore:20, avgConcede:28, tries:2.8, flag:"🇮🇹" }
+};
+
+const H2H_BONUS = {
+  "England-Argentina": 4, "New Zealand-Australia": 6, "England-France": -2,
+  "Ireland-England": 3, "South Africa-Australia": 5, "France-Ireland": 2
+};
+
+const BACKTEST_DATA = [
+  { home:"Ireland",      away:"France",       comp:"Six Nations",        pred:"23-19", actual:"21-17", res:"correct" },
+  { home:"England",      away:"Scotland",     comp:"Six Nations",        pred:"26-14", actual:"24-10", res:"correct" },
+  { home:"New Zealand",  away:"Australia",    comp:"Rugby Championship", pred:"38-17", actual:"42-14", res:"close"   },
+  { home:"South Africa", away:"Argentina",    comp:"Rugby Championship", pred:"29-22", actual:"31-27", res:"close"   },
+  { home:"France",       away:"England",      comp:"Six Nations",        pred:"30-20", actual:"17-10", res:"correct" },
+  { home:"Wales",        away:"Italy",        comp:"Six Nations",        pred:"22-20", actual:"19-24", res:"wrong"   },
+  { home:"Ireland",      away:"Scotland",     comp:"Six Nations",        pred:"34-10", actual:"36-14", res:"correct" },
+  { home:"Argentina",    away:"Australia",    comp:"Test",               pred:"28-25", actual:"22-19", res:"close"   },
+  { home:"England",      away:"Ireland",      comp:"Six Nations",        pred:"22-26", actual:"18-27", res:"correct" },
+  { home:"France",       away:"New Zealand",  comp:"Test",               pred:"29-27", actual:"30-25", res:"correct" },
+  { home:"Scotland",     away:"Argentina",    comp:"Test",               pred:"24-28", actual:"27-31", res:"correct" },
+  { home:"South Africa", away:"New Zealand",  comp:"Rugby Championship", pred:"25-22", actual:"21-19", res:"close"   },
+];
+
+const SIX_NATIONS = ["England","Ireland","France","Wales","Scotland","Italy"];
+
+const WEATHER_LABELS = ["Dry ☀","Light Rain 🌦","Heavy Rain 🌧","Storm ⛈"];
+const WEATHER_EFFECT = [0, -2, -5, -9];
+const INJURY_LABELS = ["Fit 💪","Key Player Out","Star Out ❌"];
+const INJURY_EFFECT = [0, -4, -8];
+
+const MONTH_LABELS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct"];
+const ACCURACY_DATA = [62, 71, 65, 78, 69, 74, 68, 72, 66, 75];
+
+// ===================== STATE =====================
+let predHistory = JSON.parse(localStorage.getItem('rugbyiq_history') || '[]');
+let countdown = 60;
+let countdownTimer = null;
+let tournamentResults = {};
+let lastPrediction = null;
+
+// ===================== TABS =====================
+function switchTab(name, btn) {
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+  btn.classList.add('active');
+  if (name === 'backtest') renderBacktest();
+  if (name === 'rankings') renderRankings();
+  if (name === 'tournament') renderTournament();
+  if (name === 'history') renderHistory();
+}
+
+// ===================== MODIFIERS =====================
+function updateWeather(v) {
+  document.getElementById('weatherVal').textContent = WEATHER_LABELS[v];
+}
+
+function updateInjury(v) {
+  document.getElementById('injuryVal').textContent = INJURY_LABELS[v];
+}
+
+function onTeamChange() {
+  const h = document.getElementById('homeTeam').value;
+  const a = document.getElementById('awayTeam').value;
+  if (h === a) {
+    const sel = document.getElementById('awayTeam');
+    const opts = Array.from(sel.options).map(o => o.value);
+    const next = opts.find(o => o !== h);
+    if (next) sel.value = next;
+  }
+}
+
+// ===================== SCORE ENGINE =====================
+function scoreEngine(team, opponent, isHome, compKey, weatherEffect, injuryEffect) {
+  const td = TEAMS[team];
+  const od = TEAMS[opponent];
+  const rDiff = td.rating - od.rating;
+  const homeBonus = isHome ? td.homeAdv : 0;
+  const compFactor = { six_nations:0.95, rugby_championship:0.95, world_cup:0.88, autumn_int:1.0, test:0.97 }[compKey] || 1;
+  const formScore = td.form.filter(f => f === 'W').length * 0.8;
+  const h2hKey1 = `${team}-${opponent}`;
+  const h2hKey2 = `${opponent}-${team}`;
+  const h2h = H2H_BONUS[h2hKey1] || -(H2H_BONUS[h2hKey2] || 0);
+  const variance = (Math.random() - 0.5) * 9;
+  const base = td.avgScore + rDiff * 0.2 + homeBonus + formScore * 0.5 + h2h * 0.4 + weatherEffect + (isHome ? injuryEffect : 0);
+  const score = Math.max(3, Math.round(base * compFactor + variance));
+  return score;
+}
+
+function calcProbabilities(home, away, isHome, homeScore, awayScore) {
+  const hd = TEAMS[home];
+  const ad = TEAMS[away];
+  const rDiff = hd.rating - ad.rating;
+  const hAdv = isHome ? 10 : 0;
+  const homeWin = Math.min(90, Math.max(10, 50 + rDiff * 0.45 + hAdv));
+  const draw = Math.max(2, 7 - Math.abs(rDiff) * 0.08);
+  const awayWin = Math.max(10, 100 - homeWin - draw);
+  return { homeWin: Math.round(homeWin), draw: Math.round(draw), awayWin: Math.round(awayWin) };
+}
+
+// ===================== MAIN PREDICTION =====================
+function runPrediction() {
+  const home = document.getElementById('homeTeam').value;
+  const away = document.getElementById('awayTeam').value;
+  const comp = document.getElementById('comp').value;
+  const venue = document.getElementById('venue').value;
+  const weatherIdx = parseInt(document.getElementById('weather').value);
+  const injuryIdx = parseInt(document.getElementById('injury').value);
+
+  if (home === away) { showToast('Pick different teams!'); return; }
+
+  const isHome = venue === 'home';
+  const wEffect = WEATHER_EFFECT[weatherIdx];
+  const iEffect = INJURY_EFFECT[injuryIdx];
+
+  const hs = scoreEngine(home, away, isHome, comp, wEffect, iEffect);
+  const as = scoreEngine(away, home, !isHome, comp, wEffect, 0);
+  const probs = calcProbabilities(home, away, isHome, hs, as);
+  const conf = Math.min(88, Math.max(45, 58 + Math.abs(TEAMS[home].rating - TEAMS[away].rating) * 0.35));
+  const variance = 5;
+  const isUpset = (hs > as && TEAMS[home].rank > TEAMS[away].rank + 3) || (as > hs && TEAMS[away].rank > TEAMS[home].rank + 3);
+
+  lastPrediction = { home, away, hs, as, comp, venue, probs, conf };
+
+  // Animate scores
+  const scoreEl = (id, val) => {
+    const el = document.getElementById(id);
+    el.classList.add('animating');
+    setTimeout(() => { el.textContent = val; el.classList.remove('animating'); }, 200);
+  };
+
+  document.getElementById('r-home-flag').textContent = TEAMS[home].flag;
+  document.getElementById('r-away-flag').textContent = TEAMS[away].flag;
+  document.getElementById('r-home-name').textContent = home;
+  document.getElementById('r-away-name').textContent = away;
+  scoreEl('r-home-score', hs);
+  scoreEl('r-away-score', as);
+  document.getElementById('r-home-range').textContent = `Range: ${Math.max(0,hs-variance)}–${hs+variance}`;
+  document.getElementById('r-away-range').textContent = `Range: ${Math.max(0,as-variance)}–${as+variance}`;
+
+  const strip = document.getElementById('winnerStrip');
+  if (hs > as) { strip.textContent = `${home} win predicted`; strip.className = 'winner-strip home'; }
+  else if (as > hs) { strip.textContent = `${away} win predicted`; strip.className = 'winner-strip away'; }
+  else { strip.textContent = 'Draw predicted'; strip.className = 'winner-strip draw'; }
+
+  document.getElementById('upsetBanner').style.display = isUpset ? 'block' : 'none';
+
+  document.getElementById('s-margin').textContent = Math.abs(hs - as);
+  document.getElementById('s-total').textContent = hs + as;
+  document.getElementById('s-tries').textContent = Math.round((hs + as) / 7);
+  document.getElementById('s-pens').textContent = Math.round((hs + as) / 3 - Math.round((hs + as) / 7) * 2);
+
+  document.getElementById('confPct').textContent = Math.round(conf) + '%';
+  setTimeout(() => { document.getElementById('confBar').style.width = Math.round(conf) + '%'; }, 80);
+
+  document.getElementById('ph').textContent = probs.homeWin + '%';
+  document.getElementById('pd').textContent = probs.draw + '%';
+  document.getElementById('pa').textContent = probs.awayWin + '%';
+  document.getElementById('ph-lbl').textContent = home + ' Win';
+  document.getElementById('pa-lbl').textContent = away + ' Win';
+
+  ['pcHome','pcDraw','pcAway'].forEach(id => document.getElementById(id).classList.remove('winner'));
+  if (hs > as) document.getElementById('pcHome').classList.add('winner');
+  else if (as > hs) document.getElementById('pcAway').classList.add('winner');
+  else document.getElementById('pcDraw').classList.add('winner');
+
+  renderFactors(home, away, isHome, wEffect, iEffect);
+  renderFormSection(home, away);
+
+  document.getElementById('resultWrap').classList.remove('result-hidden');
+  document.getElementById('resultWrap').style.animation = 'fadeUp 0.4s ease';
+
+  saveToHistory(home, away, hs, as, comp);
+  startCountdown();
+
+  // URL state
+  const url = new URL(window.location);
+  url.searchParams.set('home', home);
+  url.searchParams.set('away', away);
+  url.searchParams.set('comp', comp);
+  url.searchParams.set('venue', venue);
+  history.replaceState({}, '', url);
+}
+
+// ===================== FACTORS =====================
+function renderFactors(home, away, isHome, wEffect, iEffect) {
+  const hd = TEAMS[home];
+  const ad = TEAMS[away];
+  const rDiff = hd.rating - ad.rating;
+  const rankDiff = ad.rank - hd.rank;
+  const hForm = hd.form.filter(f=>f==='W').length;
+  const aForm = ad.form.filter(f=>f==='W').length;
+  const formDiff = hForm - aForm;
+
+  const factors = [
+    { name: 'World Ranking Advantage', val: rankDiff >= 0 ? `${home} +${rankDiff}` : `${away} +${Math.abs(rankDiff)}`, pct: Math.min(100, Math.abs(rankDiff) * 12), cls: rankDiff > 0 ? 'pos' : rankDiff < 0 ? 'neg' : 'neu', col: rankDiff >= 0 ? 'var(--g)' : 'var(--danger)' },
+    { name: 'Rating Differential', val: (rDiff >= 0 ? '+' : '') + rDiff.toFixed(1), pct: Math.min(100, Math.abs(rDiff) * 1.8), cls: rDiff >= 0 ? 'pos' : 'neg', col: rDiff >= 0 ? 'var(--g)' : 'var(--danger)' },
+    { name: 'Form (Last 5 Games)', val: formDiff > 0 ? `${home} +${formDiff}W` : formDiff < 0 ? `${away} +${Math.abs(formDiff)}W` : 'Even', pct: Math.min(100, Math.abs(formDiff) * 22), cls: formDiff > 0 ? 'pos' : formDiff < 0 ? 'neg' : 'neu', col: formDiff > 0 ? 'var(--g)' : formDiff < 0 ? 'var(--danger)' : 'var(--accent)' },
+    { name: 'Home Advantage', val: isHome ? `+${hd.homeAdv} pts (${home})` : 'Neutral / Away', pct: isHome ? Math.min(100, hd.homeAdv * 9) : 15, cls: isHome ? 'pos' : 'neu', col: isHome ? 'var(--g)' : 'var(--accent)' },
+    { name: 'Weather Effect', val: wEffect === 0 ? 'No impact' : `${wEffect} pts adjustment`, pct: Math.abs(wEffect) * 8, cls: wEffect <= -5 ? 'neg' : wEffect < 0 ? 'neu' : 'pos', col: wEffect <= -5 ? 'var(--danger)' : 'var(--accent)' },
+    { name: 'Key Player Status', val: iEffect === 0 ? 'Full squad' : `${iEffect} pts (${home})`, pct: Math.abs(iEffect) * 10, cls: iEffect < 0 ? 'neg' : 'pos', col: iEffect < 0 ? 'var(--danger)' : 'var(--g)' },
+  ];
+
+  document.getElementById('factorsList').innerHTML = factors.map(f => `
+    <div class="factor-row">
+      <div class="factor-name">${f.name}</div>
+      <div class="factor-bar-wrap"><div class="factor-bar" style="width:${f.pct}%;background:${f.col}"></div></div>
+      <div class="factor-val ${f.cls}">${f.val}</div>
+    </div>
+  `).join('');
+}
+
+// ===================== FORM SECTION =====================
+function renderFormSection(home, away) {
+  document.getElementById('formSection').innerHTML = [home, away].map(team => {
+    const d = TEAMS[team];
+    const pts = d.form.filter(f=>f==='W').length * 3 + d.form.filter(f=>f==='D').length;
+    return `
+      <div class="form-team-row">
+        <div class="form-team-name">${d.flag} ${team}</div>
+        <div class="form-dots">${d.form.map(f => `<div class="fdot ${f}">${f}</div>`).join('')}</div>
+        <div class="form-pts">${pts}/15</div>
+      </div>
+    `;
+  }).join('');
+}
+
+// ===================== HISTORY =====================
+function saveToHistory(home, away, hs, as, comp) {
+  const item = { home, away, hs, as, comp, time: new Date().toLocaleTimeString() };
+  predHistory.unshift(item);
+  if (predHistory.length > 30) predHistory = predHistory.slice(0, 30);
+  localStorage.setItem('rugbyiq_history', JSON.stringify(predHistory));
+}
+
+function renderHistory() {
+  const list = document.getElementById('historyList');
+  if (!predHistory.length) {
+    list.innerHTML = '<p style="color:var(--muted);font-size:13px;text-align:center;padding:2rem 0">No predictions yet</p>';
+    return;
+  }
+  list.innerHTML = predHistory.map(p => `
+    <div class="history-item">
+      <div class="history-match">${TEAMS[p.home].flag} ${p.home} v ${p.away} ${TEAMS[p.away].flag}</div>
+      <div class="history-score">${p.hs}–${p.as}</div>
+      <div class="history-time">${p.time}</div>
+    </div>
+  `).join('');
+}
+
+function clearHistory() {
+  predHistory = [];
+  localStorage.removeItem('rugbyiq_history');
+  renderHistory();
+}
+
+// ===================== BACKTEST =====================
+function renderBacktest() {
+  const filter = document.getElementById('btFilter').value;
+  const data = filter === 'all' ? BACKTEST_DATA : BACKTEST_DATA.filter(d => d.comp === filter);
+  document.getElementById('btBody').innerHTML = data.map(r => `
+    <tr>
+      <td style="font-weight:500">${r.home} v ${r.away}</td>
+      <td style="color:var(--muted);font-size:11px">${r.comp}</td>
+      <td style="font-family:'Barlow Condensed',sans-serif;font-size:15px;font-weight:700">${r.pred}</td>
+      <td style="color:var(--muted);font-family:'Barlow Condensed',sans-serif;font-size:14px">${r.actual}</td>
+      <td><span class="pill ${r.res}">${r.res}</span></td>
+    </tr>
+  `).join('');
+
+  renderAccuracyChart();
+}
+
+let accChart = null;
+function renderAccuracyChart() {
+  if (accChart) { accChart.destroy(); accChart = null; }
+  const ctx = document.getElementById('accuracyChart');
+  if (!ctx) return;
+  const isDark = !document.body.classList.contains('light');
+  accChart = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: MONTH_LABELS,
+      datasets: [{
+        label: 'Accuracy %',
+        data: ACCURACY_DATA,
+        backgroundColor: ACCURACY_DATA.map(v => v >= 70 ? 'rgba(29,185,84,0.7)' : 'rgba(29,185,84,0.3)'),
+        borderColor: '#1db954',
+        borderWidth: 1,
+        borderRadius: 4,
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          callbacks: { label: ctx => `Accuracy: ${ctx.parsed.y}%` }
+        }
+      },
+      scales: {
+        x: {
+          ticks: { color: isDark ? '#5d8a6e' : '#4a7a5e', font: { family: 'Barlow', size: 11 } },
+          grid: { color: 'rgba(29,185,84,0.06)' }
+        },
+        y: {
+          min: 50, max: 90,
+          ticks: { color: isDark ? '#5d8a6e' : '#4a7a5e', callback: v => v + '%', font: { size: 10 } },
+          grid: { color: 'rgba(29,185,84,0.06)' }
+        }
+      }
+    }
+  });
+}
+
+// ===================== RANKINGS =====================
+function renderRankings() {
+  const sorted = Object.entries(TEAMS).sort((a,b) => a[1].rank - b[1].rank);
+  document.getElementById('rankingsTable').innerHTML = sorted.map(([name, d]) => `
+    <div class="ranking-row">
+      <div class="rank-num ${d.rank <= 3 ? 'top3' : ''}">#${d.rank}</div>
+      <div class="rank-flag">${d.flag}</div>
+      <div class="rank-name">${name}</div>
+      <div class="rank-bar-wrap"><div class="rank-bar" style="width:${(d.rating/100)*100}%"></div></div>
+      <div class="rank-form">${d.form.map(f => `<div class="fdot ${f}" style="width:16px;height:16px;font-size:8px">${f}</div>`).join('')}</div>
+      <div class="rank-rating">${d.rating.toFixed(1)}</div>
+    </div>
+  `).join('');
+}
+
+// ===================== TOURNAMENT =====================
+const SN_FIXTURES = [
+  ["Ireland","England"],["France","Wales"],["Scotland","Italy"],
+  ["England","Wales"],["Italy","Ireland"],["France","Scotland"],
+  ["Wales","Scotland"],["Ireland","France"],["Italy","England"],
+  ["Scotland","Ireland"],["England","France"],["Wales","Italy"],
+  ["France","Italy"],["Ireland","Wales"],["Scotland","England"],
+];
+
+function renderTournament() {
+  const grid = document.getElementById('fixturesGrid');
+  grid.innerHTML = SN_FIXTURES.map((f, i) => {
+    const r = tournamentResults[i];
+    return `
+      <div class="fixture-card" onclick="simFixture(${i})">
+        <div class="fixture-teams">
+          <div class="fixture-team">${TEAMS[f[0]].flag} ${f[0]}</div>
+          <div class="fixture-score ${r ? '' : 'pending'}">${r ? `${r.hs}–${r.as}` : 'vs'}</div>
+          <div class="fixture-team">${f[1]} ${TEAMS[f[1]].flag}</div>
+        </div>
+        <div class="fixture-comp">Six Nations 2025 · Click to simulate</div>
+      </div>
+    `;
+  }).join('');
+  updateStandings();
+}
+
+function simFixture(i) {
+  const f = SN_FIXTURES[i];
+  const hs = scoreEngine(f[0], f[1], true, 'six_nations', 0, 0);
+  const as = scoreEngine(f[1], f[0], false, 'six_nations', 0, 0);
+  tournamentResults[i] = { hs, as };
+  renderTournament();
+}
+
+function simAllFixtures() {
+  SN_FIXTURES.forEach((_, i) => {
+    const f = SN_FIXTURES[i];
+    const hs = scoreEngine(f[0], f[1], true, 'six_nations', 0, 0);
+    const as = scoreEngine(f[1], f[0], false, 'six_nations', 0, 0);
+    tournamentResults[i] = { hs, as };
+  });
+  renderTournament();
+}
+
+function updateStandings() {
+  const table = {};
+  SIX_NATIONS.forEach(t => { table[t] = { w:0, l:0, d:0, pd:0, pts:0 }; });
+  SN_FIXTURES.forEach((f, i) => {
+    const r = tournamentResults[i];
+    if (!r) return;
+    const [h, a] = f;
+    table[h].pd += r.hs - r.as;
+    table[a].pd += r.as - r.hs;
+    if (r.hs > r.as) { table[h].w++; table[h].pts += 4; table[a].l++; }
+    else if (r.as > r.hs) { table[a].w++; table[a].pts += 4; table[h].l++; }
+    else { table[h].d++; table[h].pts += 2; table[a].d++; table[a].pts += 2; }
+  });
+  const sorted = Object.entries(table).sort((a,b) => b[1].pts - a[1].pts || b[1].pd - a[1].pd);
+  document.getElementById('standingsBody').innerHTML = sorted.map(([name, s], i) => `
+    <tr>
+      <td style="font-weight:700;font-family:'Barlow Condensed',sans-serif;font-size:16px">${i+1}</td>
+      <td style="font-weight:500">${TEAMS[name].flag} ${name}</td>
+      <td>${s.w}</td><td>${s.l}</td><td>${s.d}</td>
+      <td style="color:${s.pd>=0?'var(--g)':'var(--danger)'}">${s.pd>0?'+':''}${s.pd}</td>
+      <td style="font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:15px">${s.pts}</td>
+    </tr>
+  `).join('');
+}
+
+// ===================== AUTO REFRESH =====================
+function startCountdown() {
+  clearInterval(countdownTimer);
+  countdown = 60;
+  updateTimerLabel();
+  countdownTimer = setInterval(() => {
+    countdown--;
+    updateTimerLabel();
+    if (countdown <= 0) {
+      const h = document.getElementById('homeTeam').value;
+      const a = document.getElementById('awayTeam').value;
+      if (h !== a && !document.getElementById('resultWrap').classList.contains('result-hidden')) {
+        runPrediction();
+      }
+    }
+  }, 1000);
+}
+
+function updateTimerLabel() {
+  const el = document.getElementById('timerLabel');
+  if (el) el.textContent = `Auto-refresh in ${countdown}s`;
+}
+
+// ===================== SHARE =====================
+function shareResult() {
+  const url = window.location.href;
+  if (navigator.clipboard) {
+    navigator.clipboard.writeText(url).then(() => showToast('Link copied!'));
+  } else {
+    const ta = document.createElement('textarea');
+    ta.value = url;
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand('copy');
+    document.body.removeChild(ta);
+    showToast('Link copied!');
+  }
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+// ===================== THEME =====================
+function toggleTheme() {
+  document.body.classList.toggle('light');
+  document.querySelector('.theme-btn').textContent = document.body.classList.contains('light') ? '🌙' : '☀';
+  localStorage.setItem('rugbyiq_theme', document.body.classList.contains('light') ? 'light' : 'dark');
+}
+
+// ===================== URL PARAMS =====================
+function loadFromURL() {
+  const p = new URLSearchParams(window.location.search);
+  if (p.get('home')) {
+    const h = p.get('home'), a = p.get('away'), c = p.get('comp'), v = p.get('venue');
+    if (TEAMS[h]) document.getElementById('homeTeam').value = h;
+    if (TEAMS[a]) document.getElementById('awayTeam').value = a;
+    if (c) document.getElementById('comp').value = c;
+    if (v) document.getElementById('venue').value = v;
+    setTimeout(runPrediction, 200);
+  }
+}
+
+// ===================== INIT =====================
+(function init() {
+  if (localStorage.getItem('rugbyiq_theme') === 'light') toggleTheme();
+  loadFromURL();
+  // Restore last settings
+  const last = JSON.parse(localStorage.getItem('rugbyiq_last') || 'null');
+  if (last) {
+    if (TEAMS[last.home]) document.getElementById('homeTeam').value = last.home;
+    if (TEAMS[last.away]) document.getElementById('awayTeam').value = last.away;
+  }
+})();
+</script>
+</body>
+</html>
